@@ -1,0 +1,20 @@
+name: Keep API warm
+
+# Render Free sleeps the API after 15 min without traffic, so ping it every 10 min.
+# /health is liveness only (no database query), so Neon can still idle and save compute hours.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping Policy Copilot API
+        run: |
+          URL="https://policy-copilot-api.onrender.com/health"
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 --retry 2 --retry-delay 5 "$URL")
+          echo "GET $URL -> $STATUS"
+          [ "$STATUS" = "200" ] || exit 1
